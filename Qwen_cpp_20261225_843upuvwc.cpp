@@ -136,7 +136,7 @@ static Mesh buildWorld(){
         Vector3 n=Vector3Normalize({islandH(x-e,z)-islandH(x+e,z),2*e,islandH(x,z-e)-islandH(x,z+e)});
         float r=sqrtf(x*x+z*z), slope=1.f-n.y;
         float var=0.85f+0.30f*fbm2(x*0.5f,z*0.5f);
-        Vector3 rock={0.38f*var,0.36f*var,0.34f*var}, grass={0.27f*var,0.37f*var,0.18f*var};
+        Vector3 rock={0.46f*var,0.42f*var,0.36f*var}, grass={0.36f*var,0.50f*var,0.25f*var};
         float gm=sstep(0.30f,0.12f,slope)*sstep(1.6f,3.0f,h)*0.9f;
         Vector3 col=Vector3Lerp(rock,grass,gm);
         float wet=sstep(1.2f,0.2f,h); col=Vector3Scale(col,1.f-0.5f*wet);
@@ -225,7 +225,7 @@ static Mesh buildWorld(){
 static Mesh buildWater(){        // radial grid: dense near shore, sparse at horizon
     MB mb; const int R=72,S=128;
     std::vector<unsigned short> w((R+1)*S);
-    for(int i=0;i<=R;i++){ float r=18.f*powf(1.075f,(float)i);
+    for(int i=0;i<=R;i++){ float r=30.f*powf(1.075f,(float)i);
         for(int j=0;j<S;j++){ float th=2*PI*j/S;
             w[i*S+j]=mb.v({r*cosf(th),0,r*sinf(th)},{0,1,0},{255,255,255,0}); } }
     for(int i=0;i<R;i++) for(int j=0;j<S;j++){ int j2=(j+1)%S;
@@ -283,14 +283,14 @@ void main(){
   vec3 V=normalize(uCamPos-vWorld);
   vec3 L=uSunDir;
   float w=fbm(vWorld.xz*0.33+vWorld.y*0.21);
-  vec3 base=vColor.rgb*mix(0.88,1.05,w);
+  vec3 base=vColor.rgb*mix(1.08,1.22,w);
   float nl=clamp((dot(N,L)+0.35)/1.35,0.0,1.0);
-  vec3 hemi=mix(vec3(0.13,0.17,0.19),vec3(0.34,0.40,0.50),N.y*0.5+0.5);
+  vec3 hemi=mix(vec3(0.24,0.28,0.34),vec3(0.52,0.59,0.68),N.y*0.5+0.5);
   vec3 sunC=vec3(1.00,0.66,0.38);
   vec3 H=normalize(L+V);
   float spec=pow(max(dot(N,H),0.0),42.0)*0.35*nl;
   float rim=pow(1.0-max(dot(N,V),0.0),3.0)*0.30*clamp(dot(L,V)*0.5+0.5,0.0,1.0);
-  vec3 col=base*(hemi*0.95+sunC*nl*1.05)+sunC*(spec+rim);
+  vec3 col=base*(hemi*1.10+sunC*nl*0.85)+sunC*(spec+rim);
   col+=vColor.rgb*vColor.a*(2.0+0.18*sin(uTime*2.1));
   col=applyFog(col,vWorld);
   finalColor=vec4(grade(col),1.0); }
@@ -358,13 +358,13 @@ void main(){
   vec3 R=reflect(-V,N); R.y=max(R.y,0.08);
   vec3 sky=skyColor(normalize(R));
   float r=length(vWorld.xz);
-  float shore=1.0-smoothstep(20.0,40.0,r);
-  vec3 base=mix(vec3(0.012,0.055,0.095),vec3(0.035,0.190,0.230),shore*0.85);
+  float shore=1.0-smoothstep(34.0,68.0,r);
+  vec3 base=mix(vec3(0.008,0.060,0.105),vec3(0.025,0.235,0.275),shore*0.90);
   base+=vec3(0.02,0.10,0.09)*clamp(vCrest*1.4,0.0,1.0);
-  vec3 col=mix(base,sky,fres*0.36);
+  vec3 col=mix(base,sky,fres*0.20);
   vec3 H=normalize(uSunDir+V);
   col+=vec3(1.0,0.60,0.30)*pow(max(dot(N,H),0.0),260.0)*2.2;
-  float foamBand=(1.0-smoothstep(24.0,27.0,r))*smoothstep(20.5,23.5,r);
+  float foamBand=(1.0-smoothstep(45.0,50.0,r))*smoothstep(40.0,44.0,r);
   float fn=vnoise(vWorld.xz*1.4+uTime*0.5);
   float foam=foamBand*smoothstep(0.38,0.72,fn)*0.65;
   foam+=smoothstep(0.55,0.95,vCrest/max(uWaveHeight,0.05))*0.12;
@@ -398,7 +398,7 @@ void main(){ vec2 q=vUV*2.0-1.0; float d=dot(q,q);
 )";
 
 // ---------------------------------------------------------------- app state
-static float fov=50.f, distT=78.f, orbitDeg=2.0f, waveH=0.38f, waveSpd=1.0f, renderScale=1.0f;
+static float fov=47.f, distT=92.f, orbitDeg=2.0f, waveH=0.38f, waveSpd=1.0f, renderScale=1.0f;
 static bool autoOrbit=true, wire=false, muted=false;
 struct SlDef{ const char* label; float mn,mx; int fmt; };
 static SlDef SL[6]={{"FOV",35,90,0},{"DIST M",35,145,0},{"ORBIT DEG/S",0,10,1},
@@ -454,11 +454,11 @@ int main(){
     SetTextureFilter(vigTex,TEXTURE_FILTER_BILINEAR);
 
     // ---- camera rig ----
-    const float IYAW=0.35f, IPIT=0.60f;
-    float yaw=IYAW-0.25f,yawT=IYAW, pitch=0.60f,pitchT=IPIT, dist=94.f;
-    Vector3 target={0,14,0},targetT={0,14,0};
+    const float IYAW=0.35f, IPIT=0.62f;
+    float yaw=IYAW-0.18f,yawT=IYAW, pitch=0.62f,pitchT=IPIT, dist=104.f;
+    Vector3 target={0,24,0},targetT={0,24,0};
     double lastInput=-10.0, t=0.0;
-    float az=-2.25f, el=0.20f;
+    float az=-2.25f, el=0.34f;
     Vector3 sunDir=Vector3Normalize({sinf(az)*cosf(el),sinf(el),cosf(az)*cosf(el)});
     Camera3D cam={0}; cam.up={0,1,0}; cam.projection=CAMERA_PERSPECTIVE;
 
@@ -519,8 +519,8 @@ int main(){
 
         Rectangle btnR[3]; const char* btnT[3]={"RESET",autoOrbit?"AUTO ON":"AUTO OFF",wire?"WIRE ON":"WIRE OFF"};
         for(int i=0;i<3;i++) btnR[i]={PX+12+i*78,PY+270,72,24};
-        auto doReset=[&](){ yaw=fmodf(yaw,2*PI); yawT=IYAW; pitchT=IPIT; distT=78.f;
-            targetT={0,14,0}; fov=50.f; toast("VIEW RESET",(float)t); };
+        auto doReset=[&](){ yaw=fmodf(yaw,2*PI); yawT=IYAW; pitchT=IPIT; distT=92.f;
+            targetT={0,24,0}; fov=47.f; toast("VIEW RESET",(float)t); };
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             if(CheckCollisionPointRec(mp,btnR[0])) doReset();
             if(CheckCollisionPointRec(mp,btnR[1])){ autoOrbit=!autoOrbit; toast(autoOrbit?"AUTO-ORBIT ON":"AUTO-ORBIT OFF",(float)t); }
@@ -596,9 +596,9 @@ int main(){
         SetShaderValue(watS,wTim,&tf,SHADER_UNIFORM_FLOAT); SetShaderValue(watS,wWH,&waveH,SHADER_UNIFORM_FLOAT);
         SetShaderValue(watS,wWS,&waveSpd,SHADER_UNIFORM_FLOAT); SetShaderValue(watS,wSw,&swell,SHADER_UNIFORM_FLOAT);
         SetShaderValue(glaS,gSun,&sunDir,SHADER_UNIFORM_VEC3); SetShaderValue(glaS,gCam,&eye,SHADER_UNIFORM_VEC3);
-        Vector3 glowC={0,31,0}, fwd=Vector3Normalize(Vector3Subtract(target,eye)),
+        Vector3 glowC={0,52.7f,0}, fwd=Vector3Normalize(Vector3Subtract(target,eye)),
                 rig=Vector3Normalize(Vector3CrossProduct(fwd,{0,1,0})), up2=Vector3CrossProduct(rig,fwd);
-        float gSize=6.5f, gInt=0.85f+0.12f*sinf(tf*2.1f);
+        float gSize=10.5f, gInt=0.85f+0.12f*sinf(tf*2.1f);
         SetShaderValue(gloS,oCen,&glowC,SHADER_UNIFORM_VEC3); SetShaderValue(gloS,oRig,&rig,SHADER_UNIFORM_VEC3);
         SetShaderValue(gloS,oUp,&up2,SHADER_UNIFORM_VEC3); SetShaderValue(gloS,oSiz,&gSize,SHADER_UNIFORM_FLOAT);
         SetShaderValue(gloS,oInt,&gInt,SHADER_UNIFORM_FLOAT);
@@ -612,11 +612,12 @@ int main(){
         DrawMesh(skyMesh,matSky,MatrixIdentity());
         rlEnableDepthTest(); rlEnableDepthMask(); rlEnableBackfaceCulling();
         if(wire) rlEnableWireMode();
-        DrawMesh(worldMesh,matWorld,MatrixIdentity());
+        Matrix worldTransform=MatrixScale(1.70f,1.70f,1.70f);
+        DrawMesh(worldMesh,matWorld,worldTransform);
         DrawMesh(waterMesh,matWater,MatrixIdentity());
         if(wire) rlDisableWireMode();
         rlDisableDepthMask(); rlDisableBackfaceCulling();
-        DrawMesh(glassMesh,matGlass,MatrixIdentity());
+        DrawMesh(glassMesh,matGlass,worldTransform);
         rlEnableBackfaceCulling();
         rlSetBlendMode(RL_BLEND_ADDITIVE);
         DrawMesh(glowMesh,matGlow,MatrixIdentity());
