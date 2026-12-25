@@ -271,11 +271,11 @@ vec3 applyFog(vec3 col,vec3 wp){
 )";
 static const char* VS_LIT=R"(#version 330
 in vec3 vertexPosition; in vec3 vertexNormal; in vec4 vertexColor;
-uniform mat4 matModel; uniform mat4 matMVP;
+uniform mat4 matModel; uniform mat4 mvp;
 out vec3 vWorld; out vec3 vNormal; out vec4 vColor;
 void main(){ vec4 wp=matModel*vec4(vertexPosition,1.0); vWorld=wp.xyz;
   vNormal=mat3(matModel)*vertexNormal; vColor=vertexColor;
-  gl_Position=matMVP*vec4(vertexPosition,1.0); }
+  gl_Position=mvp*vec4(vertexPosition,1.0); }
 )";
 static const char* FS_LIT_BODY=R"(
 void main(){
@@ -297,10 +297,10 @@ void main(){
 )";
 static const char* VS_SKY=R"(#version 330
 in vec3 vertexPosition;
-uniform mat4 matModel; uniform mat4 matMVP;
+uniform mat4 matModel; uniform mat4 mvp;
 out vec3 vWorld;
 void main(){ vWorld=(matModel*vec4(vertexPosition,1.0)).xyz;
-  gl_Position=matMVP*vec4(vertexPosition,1.0); }
+  gl_Position=mvp*vec4(vertexPosition,1.0); }
 )";
 static const char* FS_SKY_BODY=R"(
 void main(){
@@ -321,7 +321,7 @@ void main(){
 )";
 static const char* VS_WATER=R"(#version 330
 in vec3 vertexPosition;
-uniform mat4 matModel; uniform mat4 matMVP;
+uniform mat4 matModel; uniform mat4 mvp;
 uniform float uTime,uWaveHeight,uWaveSpeed,uSwell;
 out vec3 vWorld; out vec3 vNormal; out float vCrest;
 void gerstner(vec2 dir,float wl,float amp,inout vec3 p,inout vec3 T,inout vec3 B){
@@ -344,7 +344,7 @@ void main(){
   vNormal=normalize(cross(B,T));
   vCrest=p.y;
   vWorld=(matModel*vec4(p,1.0)).xyz;
-  gl_Position=matMVP*vec4(p,1.0); }
+  gl_Position=mvp*vec4(p,1.0); }
 )";
 static const char* FS_WATER_BODY=R"(
 uniform float uWaveHeight;
