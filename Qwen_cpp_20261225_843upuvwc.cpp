@@ -14,6 +14,7 @@
 #include "raylib.h"
 #include "rlgl.h"
 #include "raymath.h"
+#include <algorithm>
 #include <vector>
 #include <string>
 #include <cmath>
@@ -191,7 +192,7 @@ static Mesh buildWorld(){
         if(k<3) s=3.2f+rngf()*1.2f;
         Vector3 ctr={rr*cosf(th),0,rr*sinf(th)}; ctr.y=islandH(ctr.x,ctr.z)-s*0.35f;
         float seed=rngf()*40.f, var=0.8f+0.4f*rngf();
-        const RL=6, RS=8; Vector3 rp[RL+1][RS];
+        const int RL=6, RS=8; Vector3 rp[RL+1][RS];
         for(int il=0;il<=RL;il++) for(int it=0;it<RS;it++){
             float ph=PI*il/RL, tt=2*PI*it/RS;
             Vector3 d={sinf(ph)*cosf(tt),cosf(ph),sinf(ph)*sinf(tt)};
@@ -567,9 +568,9 @@ int main(){
         if(autoOrbit&&t-lastInput>6.0) yawT+=orbitDeg*DEG2RAD*dt;
         distT=Clamp(distT,14.f,240.f);
         float minPitch=asinf(Clamp((1.4f-targetT.y)/distT,-0.99f,0.99f));
-        pitchT=Clamp(pitchT,maxf(-0.02f,minPitch),1.45f);
+        pitchT=Clamp(pitchT,std::max(-0.02f,minPitch),1.45f);
         float ka=1.f-expf(-8.f*dt), kd=1.f-expf(-3.2f*dt);
-        yaw+=(yawT-yaw)*ka; pitch+=(Clamp(pitchT,maxf(-0.02f,minPitch),1.45f)-pitch)*ka;
+        yaw+=(yawT-yaw)*ka; pitch+=(Clamp(pitchT,std::max(-0.02f,minPitch),1.45f)-pitch)*ka;
         dist+=(distT-dist)*kd; target=Vector3Lerp(target,targetT,ka);
         Vector3 eye={target.x+dist*cosf(pitch)*sinf(yaw),target.y+dist*sinf(pitch),target.z+dist*cosf(pitch)*cosf(yaw)};
         if(eye.y<1.4f) eye.y=1.4f;
