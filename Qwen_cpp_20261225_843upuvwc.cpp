@@ -254,9 +254,9 @@ vec3 skyColor(vec3 d){
   vec3 sd=normalize(vec3(uSunDir.x,0.0,uSunDir.z));
   vec3 dd=normalize(vec3(d.x,0.0001,d.z));
   float sa=pow(max(dot(dd,sd),0.0),3.0);
-  vec3 hor=mix(vec3(0.46,0.44,0.50),vec3(1.00,0.56,0.26),sa);
-  vec3 col=mix(hor,vec3(0.36,0.30,0.46),smoothstep(0.0,0.22,y));
-  col=mix(col,vec3(0.10,0.20,0.36),smoothstep(0.16,0.72,y));
+  vec3 hor=mix(vec3(0.34,0.39,0.50),vec3(0.72,0.39,0.28),sa);
+  vec3 col=mix(hor,vec3(0.24,0.29,0.43),smoothstep(0.0,0.22,y));
+  col=mix(col,vec3(0.055,0.12,0.25),smoothstep(0.16,0.72,y));
   col=mix(col,hor*0.88,smoothstep(0.0,0.10,-y));
   float s=max(dot(d,uSunDir),0.0);
   col+=vec3(1.0,0.62,0.32)*(pow(s,900.0)*2.6+pow(s,24.0)*0.30+pow(s,5.0)*0.12);
@@ -266,8 +266,8 @@ vec3 applyFog(vec3 col,vec3 wp){
   vec3 dv=wp-uCamPos; float dist=length(dv); vec3 vd=dv/max(dist,0.001);
   vec3 fd=vec3(vd.x,clamp(min(vd.y,0.0)*0.25,-0.15,0.0),vd.z);
   fd/=max(length(fd),0.001);
-  float f=1.0-exp(-dist*0.0022);
-  return mix(col,skyColor(fd),f); }
+  float f=1.0-exp(-dist*0.0010);
+  return mix(col,skyColor(fd),f*0.72); }
 )";
 static const char* VS_LIT=R"(#version 330
 in vec3 vertexPosition; in vec3 vertexNormal; in vec4 vertexColor;
@@ -354,14 +354,14 @@ void main(){
   float n2=vnoise(vWorld.xz*1.9-uTime*0.27);
   N=normalize(N+vec3(n1-0.5,0.0,n2-0.5)*0.30);
   vec3 V=normalize(uCamPos-vWorld);
-  float fres=0.02+0.98*pow(1.0-max(dot(N,V),0.0),5.0);
-  vec3 R=reflect(-V,N); R.y=max(R.y,0.02);
+  float fres=0.025+0.70*pow(1.0-max(dot(N,V),0.0),5.0);
+  vec3 R=reflect(-V,N); R.y=max(R.y,0.08);
   vec3 sky=skyColor(normalize(R));
   float r=length(vWorld.xz);
   float shore=1.0-smoothstep(20.0,40.0,r);
-  vec3 base=mix(vec3(0.020,0.085,0.120),vec3(0.045,0.240,0.260),shore*0.85);
+  vec3 base=mix(vec3(0.012,0.055,0.095),vec3(0.035,0.190,0.230),shore*0.85);
   base+=vec3(0.02,0.10,0.09)*clamp(vCrest*1.4,0.0,1.0);
-  vec3 col=mix(base,sky,fres*0.85);
+  vec3 col=mix(base,sky,fres*0.36);
   vec3 H=normalize(uSunDir+V);
   col+=vec3(1.0,0.60,0.30)*pow(max(dot(N,H),0.0),260.0)*2.2;
   float foamBand=(1.0-smoothstep(24.0,27.0,r))*smoothstep(20.5,23.5,r);
@@ -398,10 +398,10 @@ void main(){ vec2 q=vUV*2.0-1.0; float d=dot(q,q);
 )";
 
 // ---------------------------------------------------------------- app state
-static float fov=55.f, distT=85.f, orbitDeg=2.0f, waveH=0.38f, waveSpd=1.0f, renderScale=1.0f;
+static float fov=50.f, distT=78.f, orbitDeg=2.0f, waveH=0.38f, waveSpd=1.0f, renderScale=1.0f;
 static bool autoOrbit=true, wire=false, muted=false;
 struct SlDef{ const char* label; float mn,mx; int fmt; };
-static SlDef SL[6]={{"FOV",35,90,0},{"DIST M",14,240,0},{"ORBIT DEG/S",0,10,1},
+static SlDef SL[6]={{"FOV",35,90,0},{"DIST M",35,145,0},{"ORBIT DEG/S",0,10,1},
                    {"SWELL M",0.05f,1.4f,2},{"WAVE SPD",0.2f,2.2f,2},{"RES %",50,100,0}};
 static float getSl(int i){ switch(i){case 0:return fov;case 1:return distT;case 2:return orbitDeg;
     case 3:return waveH;case 4:return waveSpd;default:return renderScale*100.f;} }
@@ -454,11 +454,11 @@ int main(){
     SetTextureFilter(vigTex,TEXTURE_FILTER_BILINEAR);
 
     // ---- camera rig ----
-    const float IYAW=0.35f, IPIT=0.19f;
-    float yaw=IYAW-0.55f,yawT=IYAW, pitch=0.42f,pitchT=IPIT, dist=170.f;
-    Vector3 target={0,15,0},targetT={0,15,0};
+    const float IYAW=0.35f, IPIT=0.60f;
+    float yaw=IYAW-0.25f,yawT=IYAW, pitch=0.60f,pitchT=IPIT, dist=94.f;
+    Vector3 target={0,14,0},targetT={0,14,0};
     double lastInput=-10.0, t=0.0;
-    float az=-2.25f, el=0.115f;
+    float az=-2.25f, el=0.20f;
     Vector3 sunDir=Vector3Normalize({sinf(az)*cosf(el),sinf(el),cosf(az)*cosf(el)});
     Camera3D cam={0}; cam.up={0,1,0}; cam.projection=CAMERA_PERSPECTIVE;
 
@@ -519,8 +519,8 @@ int main(){
 
         Rectangle btnR[3]; const char* btnT[3]={"RESET",autoOrbit?"AUTO ON":"AUTO OFF",wire?"WIRE ON":"WIRE OFF"};
         for(int i=0;i<3;i++) btnR[i]={PX+12+i*78,PY+270,72,24};
-        auto doReset=[&](){ yaw=fmodf(yaw,2*PI); yawT=IYAW; pitchT=IPIT; distT=85.f;
-            targetT={0,15,0}; fov=55.f; toast("VIEW RESET",(float)t); };
+        auto doReset=[&](){ yaw=fmodf(yaw,2*PI); yawT=IYAW; pitchT=IPIT; distT=78.f;
+            targetT={0,14,0}; fov=50.f; toast("VIEW RESET",(float)t); };
         if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
             if(CheckCollisionPointRec(mp,btnR[0])) doReset();
             if(CheckCollisionPointRec(mp,btnR[1])){ autoOrbit=!autoOrbit; toast(autoOrbit?"AUTO-ORBIT ON":"AUTO-ORBIT OFF",(float)t); }
@@ -567,7 +567,7 @@ int main(){
         if(IsKeyDown(KEY_MINUS)||IsKeyDown(KEY_KP_SUBTRACT)){ distT*=powf(2.f,dt); lastInput=t; }
 
         if(autoOrbit&&t-lastInput>6.0) yawT+=orbitDeg*DEG2RAD*dt;
-        distT=Clamp(distT,14.f,240.f);
+        distT=Clamp(distT,35.f,145.f);
         float minPitch=asinf(Clamp((1.4f-targetT.y)/distT,-0.99f,0.99f));
         pitchT=Clamp(pitchT,std::max(-0.02f,minPitch),1.45f);
         float ka=1.f-expf(-8.f*dt), kd=1.f-expf(-3.2f*dt);
