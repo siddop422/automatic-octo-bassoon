@@ -466,7 +466,7 @@ int main(){
     AudioStream stream={0}; bool audioReady=false;
     static int16_t abuf[8192]; double brown=0.0, hiss=0.0;
     auto fillAudio=[&](float swellNorm){
-        int n=GetAudioStreamBufferSizeDefault(); if(n>8192)n=8192;
+        const int n=8192;
         float amp=0.35f+0.65f*swellNorm;
         for(int i=0;i<n;i++){
             float w1=rngf()*2-1, w2=rngf()*2-1;
@@ -491,6 +491,7 @@ int main(){
 
         // ---- audio lifecycle ----
         if(!audioReady&&IsAudioDeviceReady()){
+            SetAudioStreamBufferSizeDefault(8192);
             stream=LoadAudioStream(22050,16,1);
             fillAudio(swellN); fillAudio(swellN);
             SetAudioStreamVolume(stream,muted?0.f:0.75f);
