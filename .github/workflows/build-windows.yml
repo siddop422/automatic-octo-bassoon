@@ -1,0 +1,76 @@
+name: Build Harrow Point Light for Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Qwen_cpp_20261225_843upuvwc.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure x64 Release build
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile executable
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Package executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "build/Release/lighthouse.exe" "dist/HarrowPointLight.exe"
+          @"
+          HARROW POINT LIGHT
+          Windows x64 portable build
+
+          Run HarrowPointLight.exe.
+          Controls:
+            Left mouse drag - orbit camera
+            Mouse wheel - zoom
+            Right mouse drag - pan
+            Arrow keys - camera orbit
+            + / - - zoom
+            R - reset view
+            A - toggle auto orbit
+            W - toggle wireframe
+            M - mute / unmute ocean audio
+            F - fullscreen
+
+          This build uses raylib 5.5 and renders the scene procedurally.
+          "@ | Set-Content "dist/README.txt" -Encoding UTF8
+          Compress-Archive -Path "dist/*" -DestinationPath "Harrow-Point-Light-Windows-x64.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harrow-Point-Light-Windows-x64
+          path: |
+            Harrow-Point-Light-Windows-x64.zip
+            dist/HarrowPointLight.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: harrow-point-light-build-${{ github.run_number }}
+          name: Harrow Point Light - Windows x64 build ${{ github.run_number }}
+          body: |
+            Native Windows x64 Release build of Harrow Point Light.
+
+            Includes the standalone executable and a ZIP package with the executable and controls.
+          files: |
+            Harrow-Point-Light-Windows-x64.zip
+            dist/HarrowPointLight.exe
+          fail_on_unmatched_files: true
